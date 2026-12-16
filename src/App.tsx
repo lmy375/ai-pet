@@ -51,9 +51,9 @@ function App() {
 
   // Which visual fills the window, from the settings' explicit three-way
   // choice. Gallery additionally needs a directory; Live2D needs both paths —
-  // the settings UI gates the choice, but hand-edited config can still name a
-  // kind with nothing configured, so each branch re-checks and falls through to
-  // the built-in image pet rather than showing a blank window.
+  // a kind can be picked before it's configured (or hand-edited in), so each
+  // branch re-checks and falls through to the built-in image pet rather than
+  // showing a blank window.
   const galleryOn = settings.pet_kind === "gallery" && !!settings.gallery_dir;
   const live2dOn =
     settings.pet_kind === "live2d" &&
@@ -95,7 +95,7 @@ function App() {
   // offscreen (which leaves a blank canvas when it reappears) we unmount the
   // canvas entirely while hidden and remount it once the window is shown again.
   // Visibility is driven by the backend (main-hidden / main-shown) instead of
-  // the focus event, which doesn't reliably fire on hide.
+  // the focus event, which doesn't reliably fire on hide. See CLAUDE.md.
   const [windowVisible, setWindowVisible] = useState(true);
   // One-shot pop-in replayed whenever the window reappears — from the ball or
   // from the panel closing — so the pet eases back in instead of blinking.

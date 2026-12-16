@@ -308,7 +308,7 @@
   "settings.pet.kind.live2d": "Live2D",
   "settings.pet.kind.gallery": "Gallery",
   "settings.pet.kind.image": "Image",
-  "settings.pet.gateHint": "Before picking Live2D or the gallery, configure the matching paths in the cards below.",
+
   "settings.pet.needLive2d": "Configure the Live2D core and model paths first",
   "settings.pet.needGallery": "Choose a gallery folder first",
   "settings.pet.imageTitle": "Image Pet",

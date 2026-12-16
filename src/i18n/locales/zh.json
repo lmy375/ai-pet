@@ -308,7 +308,7 @@
   "settings.pet.kind.live2d": "Live2D",
   "settings.pet.kind.gallery": "图片轮播",
   "settings.pet.kind.image": "图片",
-  "settings.pet.gateHint": "选择 Live2D 或图片轮播前，需先在下方卡片配置对应路径。",
+
   "settings.pet.needLive2d": "需先配置 Live2D 的 Core 与模型路径",
   "settings.pet.needGallery": "需先选择图库目录",
   "settings.pet.imageTitle": "图片宠物",
