@@ -304,6 +304,10 @@ export function SearchIcon({ className }: IconProps) {
   );
 }
 
+/** Small four-point sparkle — marks an inline "pet did an action" chip. */
+export function SparkleIcon({ className }: IconProps) {
+  return <Stroke className={className}><path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" /></Stroke>;
+}
 
 export function FolderIcon({ className }: IconProps) {
   return (

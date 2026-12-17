@@ -24,6 +24,12 @@ use std::path::PathBuf;
 
 /// One overridable system prompt. The variant name is also its file name
 /// (`<config>/prompts/<key>.md`) and the id the UI passes back.
+///
+/// Convention: every substantial, multi-sentence system-prompt block the model
+/// reads must live here, so the owner can see and edit it in the settings panel.
+/// Only tiny inline nudges — an injected timestamp, a background-task-finished
+/// notice, a one-line routing hint — may stay hard-coded in Rust: surfacing them
+/// would add clutter without giving the owner anything worth editing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PromptKey {
@@ -33,6 +39,8 @@ pub enum PromptKey {
     ToolUsage,
     /// Header of the available-skills section (the list itself is generated).
     Skills,
+    /// Tell the model it can trigger a custom pet action by emitting a tag.
+    PetAction,
     /// System prompt of a spawned sub-agent (no persona, no memory).
     Subagent,
     /// Group-chat etiquette, appended after the persona in a group run.
@@ -46,10 +54,11 @@ pub enum PromptKey {
 }
 
 impl PromptKey {
-    pub const ALL: [PromptKey; 8] = [
+    pub const ALL: [PromptKey; 9] = [
         PromptKey::Persona,
         PromptKey::ToolUsage,
         PromptKey::Skills,
+        PromptKey::PetAction,
         PromptKey::Subagent,
         PromptKey::Group,
         PromptKey::Heartbeat,
@@ -62,6 +71,7 @@ impl PromptKey {
             PromptKey::Persona => "persona",
             PromptKey::ToolUsage => "tool_usage",
             PromptKey::Skills => "skills",
+            PromptKey::PetAction => "pet_action",
             PromptKey::Subagent => "subagent",
             PromptKey::Group => "group",
             PromptKey::Heartbeat => "heartbeat",
@@ -76,6 +86,7 @@ impl PromptKey {
             PromptKey::Persona => include_str!("../prompts/persona.md"),
             PromptKey::ToolUsage => include_str!("../prompts/tool_usage.md"),
             PromptKey::Skills => include_str!("../prompts/skills.md"),
+            PromptKey::PetAction => include_str!("../prompts/pet_action.md"),
             PromptKey::Subagent => include_str!("../prompts/subagent.md"),
             PromptKey::Group => include_str!("../prompts/group.md"),
             PromptKey::Heartbeat => include_str!("../prompts/heartbeat.md"),
@@ -93,6 +104,7 @@ impl PromptKey {
             PromptKey::Persona => &["soul", "user", "memory"],
             PromptKey::ToolUsage => &["workdir"],
             PromptKey::Heartbeat => &["heartbeat"],
+            PromptKey::PetAction => &["actions"],
             PromptKey::Skills
             | PromptKey::Subagent
             | PromptKey::Group
@@ -116,6 +128,7 @@ impl PromptKey {
             ],
             PromptKey::ToolUsage => &["workdir"],
             PromptKey::Heartbeat => &["interval", "heartbeat_path", "heartbeat"],
+            PromptKey::PetAction => &["actions"],
             PromptKey::Skills
             | PromptKey::Subagent
             | PromptKey::Group

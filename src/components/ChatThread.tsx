@@ -5,12 +5,13 @@ import { MessageBubble } from "./ui/MessageBubble";
 import { MessageEditor } from "./ui/MessageEditor";
 import { ReasoningRow } from "./ui/ReasoningRow";
 import { JsonView } from "./ui/JsonView";
-import { Markdown } from "./ui/Markdown";
+import { PetChatText } from "./ui/PetChatText";
 import { ToolCallBlock } from "./ui/ToolCallBlock";
 import { TurnStatus } from "./ui/TurnStatus";
 import { ChevronRight, CheckIcon, ExpandChevron, LightbulbIcon, SpinnerIcon, WrenchIcon } from "./Icons";
 import { describeToolCall } from "../utils/toolDisplay";
 import { formatElapsed, formatHm } from "../utils/format";
+import { stripPetActions } from "../utils/petAction";
 import { useI18n } from "../i18n";
 
 interface Props {
@@ -280,7 +281,7 @@ function ActivityBlock({
         {entry.images?.map((url, k) => (
           <img key={k} src={url} alt="" className="mb-1.5 max-w-full rounded-lg object-contain" />
         ))}
-        {entry.content.trim() && <Markdown text={entry.content} />}
+        {entry.content.trim() && <PetChatText text={entry.content} />}
       </div>
     ) : (
       <ToolCallBlock
@@ -368,9 +369,9 @@ function ActivityBlock({
             meta={!!name}
             images={output.images}
             ts={output.ts}
-            copyText={output.content}
+            copyText={stripPetActions(output.content)}
           >
-            {output.content.trim() && <Markdown text={output.content} />}
+            {output.content.trim() && <PetChatText text={output.content} />}
           </MessageBubble>
         </div>
       )}
@@ -434,8 +435,8 @@ function GroupMessageItem({
         <span className={`h-2 w-2 rounded-full ${colorFor?.(item.senderId) ?? "bg-ink-faint"}`} />
         {item.senderName}
       </div>
-      <MessageBubble role="assistant" meta ts={item.ts} copyText={item.content}>
-        <Markdown text={item.content} />
+      <MessageBubble role="assistant" meta ts={item.ts} copyText={stripPetActions(item.content)}>
+        <PetChatText text={item.content} />
       </MessageBubble>
     </div>
   );
@@ -451,7 +452,7 @@ function renderItem(
   onEdit?: () => void,
   groupColorFor?: (agentId?: string) => string,
 ) {
-  const copyText = actionable ? item.content : undefined;
+  const copyText = actionable ? stripPetActions(item.content) : undefined;
   switch (item.type) {
     case "group":
       return <GroupMessageItem item={item} colorFor={groupColorFor} />;
@@ -484,7 +485,7 @@ function renderItem(
           copyText={copyText}
         >
           {hasReasoning && <ReasoningRow embedded text={item.reasoning!} />}
-          {item.content.trim() && <Markdown text={item.content} />}
+          {item.content.trim() && <PetChatText text={item.content} />}
         </MessageBubble>
       );
     }
@@ -666,7 +667,7 @@ export function ChatThread({
       {showStreaming && !streamingInCard && (
         <MessageBubble role="assistant" name={names?.assistant}>
           {streamingReasoning.trim() && <ReasoningRow embedded text={streamingReasoning} streaming />}
-          {streaming.trim() && <Markdown text={streaming} />}
+          {streaming.trim() && <PetChatText text={streaming} />}
         </MessageBubble>
       )}
 

@@ -1,53 +1,38 @@
 /**
- * Built-in default pet: raster character art shipped in `public/pet/*.png`
- * (transparent background, one image per emotion). This replaced an earlier
- * hand-drawn SVG — the generated raster art looks far better and needs no
- * vector tracing.
+ * The image pet's art. Bundled raster art ships in `public/pet/*.png`
+ * (idle / thinking / happy). A user folder (`pet_image_dir`) can hold any number
+ * of images — each file name (stem, case-insensitive, any image extension) is an
+ * "action" the model may trigger with a `<system-pet-action>` tag, alongside the
+ * automatic idle / thinking / happy states.
  *
- * Custom art: point `pet_image_dir` (config.yaml) at a directory with images
- * named by emotion stem — `idle.png`, `thinking.jpg`, … (any image extension,
- * case-insensitive stem). The settings UI validates at pick time that all three
- * emotions exist, and rejects incomplete directories — no fallback. Likewise
- * at render time: with a directory configured, a missing emotion renders
- * nothing rather than silently swapping in built-in art. Only an *empty*
- * `pet_image_dir` means "use the bundled art".
- *
- * Motion layering:
- *  - breathing: the shared `.animate-breath` on the React wrapper (whole bob);
- *  - the image swaps src per emotion for the facial expression;
- *  - CSS adds a subtle head tilt (thinking) and a little hop (happy).
- *
- * Adding an emotion later = drop another `public/pet/<name>.png` and extend the
- * Emotion union; the wrapper and motion CSS stay as they are.
+ * Rendering picks, in order: the tag-triggered action (only if its image exists)
+ * → the base chat-state expression → `idle`. A missing frame never flashes raw:
+ * it falls through to the next choice, so an unknown action is simply ignored.
  */
 
 import { useEffect, useState } from "react";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 
-export type Emotion = "idle" | "thinking" | "happy";
+/** Expressions with shipped art under `public/pet/`. */
+const BUILTIN: readonly string[] = ["idle", "thinking", "happy"];
 
-const EMOTIONS: readonly Emotion[] = ["idle", "thinking", "happy"];
+/** Directory scan result: action name (lowercased stem) → absolute file path. */
+type PetFrames = Record<string, string>;
 
-/** Directory scan result: emotion → absolute file path (only matched stems). */
-type EmotionFiles = Partial<Record<Emotion, string>>;
-
-/** List the image files in `dir` and map them to emotions by file stem.
- *  `ready` is false until the scan settles, so callers can tell "still
- *  scanning" from "scanned, nothing matched". An unreadable dir or scan error
- *  is treated as an empty match set — with a configured directory that renders
- *  nothing (by design: no silent fallback), empty dir stays on built-in art. */
-function useEmotionFiles(dir: string): { files: EmotionFiles; ready: boolean } {
-  const [files, setFiles] = useState<EmotionFiles>({});
+/** List the image files in `dir` keyed by lowercased stem. `ready` is false
+ *  until the scan settles, so callers can tell "scanning" from "nothing". */
+function usePetFrames(dir: string): { frames: PetFrames; ready: boolean } {
+  const [frames, setFrames] = useState<PetFrames>({});
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    setFiles({});
+    setFrames({});
     setReady(false);
     if (!dir.trim()) return;
     let cancelled = false;
     invoke<{ path: string; kind: string }[]>("list_gallery_media", { dir })
       .then((items) => {
         if (cancelled) return;
-        const map: EmotionFiles = {};
+        const map: PetFrames = {};
         for (const item of items) {
           if (item.kind !== "image") continue;
           const stem = item.path
@@ -55,11 +40,9 @@ function useEmotionFiles(dir: string): { files: EmotionFiles; ready: boolean } {
             .pop()!
             .replace(/\.[^.]+$/, "")
             .toLowerCase();
-          if ((EMOTIONS as readonly string[]).includes(stem)) {
-            map[stem as Emotion] = item.path;
-          }
+          map[stem] = item.path;
         }
-        setFiles(map);
+        setFrames(map);
         setReady(true);
       })
       .catch(() => {
@@ -69,32 +52,43 @@ function useEmotionFiles(dir: string): { files: EmotionFiles; ready: boolean } {
       cancelled = true;
     };
   }, [dir]);
-  return { files, ready };
+  return { frames, ready };
 }
 
-export function AnimatedPet({ emotion, dir = "" }: { emotion: Emotion; dir?: string }) {
-  const { files, ready } = useEmotionFiles(dir);
+export function AnimatedPet({
+  base = "idle",
+  action = null,
+  dir = "",
+}: {
+  /** Resting expression when no action is active. Defaults to "idle". */
+  base?: string;
+  /** Tag-triggered action; shown only while its image exists, else ignored. */
+  action?: string | null;
+  dir?: string;
+}) {
+  const { frames, ready } = usePetFrames(dir);
   const configured = !!dir.trim();
 
-  // Custom dir: only its own files, nothing borrowed from the built-in art —
-  // an emotion whose file vanished renders blank (the settings UI validated
-  // the directory at pick time, so this only happens on external deletion).
-  // Empty dir: the bundled web root (Vite publicDir → served at /, packaged
-  // into the Tauri app), same mechanism as the bundled /models and /lib assets.
   if (configured && !ready) return null;
-  const src = configured
-    ? files[emotion]
-      ? convertFileSrc(files[emotion]!)
-      : null
-    : `/pet/${emotion}.png`;
-  if (!src) return null;
+
+  // Resolve a name to a displayable path, or null when unavailable.
+  const fileFor = (name: string): string | null =>
+    configured ? (frames[name] ?? null) : BUILTIN.includes(name) ? `/pet/${name}.png` : null;
+
+  // A trigger only takes over when its frame exists; otherwise fall through to
+  // the base expression, then idle — so unknown actions are ignored, not blank.
+  const activeName =
+    action && fileFor(action) ? action : fileFor(base) ? base : fileFor("idle") ? "idle" : null;
+  if (!activeName) return null;
+  const resolved = fileFor(activeName)!;
+  const src = configured ? convertFileSrc(resolved) : resolved;
 
   return (
     <img
       src={src}
       alt="pet"
       draggable={false}
-      data-emotion={emotion}
+      data-action={activeName}
       className="builtin-pet block h-auto w-full select-none"
     />
   );

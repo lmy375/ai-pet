@@ -87,6 +87,67 @@ fn tool_usage_prompt() -> String {
     )
 }
 
+
+/// Image extensions treated as action frames — mirrors the gallery scanner.
+const PET_ACTION_IMAGE_EXTS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"];
+
+/// Render the action list as backticked, comma-joined stems for the prompt.
+fn format_action_list(actions: &[String]) -> String {
+    actions
+        .iter()
+        .map(|a| format!("`{a}`"))
+        .collect::<Vec<_>>()
+        .join("、")
+}
+
+/// Action stems available from `dir` (image files only, lowercased and sorted,
+/// deduped), or the built-in trio when no custom directory is configured.
+fn available_actions(dir: &str) -> Vec<String> {
+    if dir.trim().is_empty() {
+        return ["idle", "thinking", "happy"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out: Vec<String> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+            if !PET_ACTION_IMAGE_EXTS.contains(&ext.as_str()) {
+                return None;
+            }
+            Some(path.file_stem()?.to_str()?.to_ascii_lowercase())
+        })
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// The pet-action directive for this turn, or `None` when the pet isn't the
+/// image kind or has no action. Reads the live settings so a directory switched
+/// in the UI applies from the very next message on.
+fn pet_action_prompt() -> Option<String> {
+    let settings = crate::settings::snapshot().ok()?;
+    if settings.pet_kind != "image" {
+        return None;
+    }
+    let actions = available_actions(&settings.pet_image_dir);
+    if actions.is_empty() {
+        return None;
+    }
+    // The text lives in `PromptKey::PetAction` (owner-editable in the settings
+    // panel); only the per-turn `{{actions}}` list is filled in here.
+    Some(prompts::render(
+        &prompts::text(PromptKey::PetAction),
+        &[("actions", &format_action_list(&actions))],
+    ))
+}
+
 /// Which system block fronts a run. Each variant produces the same text it did
 /// when it was its own `prepend_*` function; placement is shared.
 pub enum SystemPrompt<'a> {
@@ -184,10 +245,20 @@ impl SystemPrompt<'_> {
         }
     }
 
+    /// The pet-action directive, only for runs that steer the on-screen pet
+    /// (desktop chat, group rooms, heartbeats) — never background sub-agents or
+    /// swarms, which don't own the window.
+    fn pet_action(&self) -> Option<String> {
+        match self {
+            Self::Chat { .. } | Self::Group { .. } | Self::Heartbeat { .. } => pet_action_prompt(),
+            _ => None,
+        }
+    }
+
     /// Put this run's system block in front of `conv`, rebuilding it from the
     /// current memory files so edits take effect on the very next turn.
     pub fn prepend(&self, conv: &mut Vec<ChatMessage>) {
-        place(conv, self.primary(), self.trailing());
+        place(conv, self.primary(), self.pet_action(), self.trailing());
     }
 }
 
@@ -195,7 +266,12 @@ impl SystemPrompt<'_> {
 /// (or insert one if absent), insert the tool-usage system message right after
 /// it, then append `trailing` inside the system block if present. Split out so
 /// the contract can be unit-tested without reading the memory files.
-fn place(conv: &mut Vec<ChatMessage>, primary: String, trailing: Option<String>) {
+fn place(
+    conv: &mut Vec<ChatMessage>,
+    primary: String,
+    extra: Option<String>,
+    trailing: Option<String>,
+) {
     let system = |text: &str| ChatMessage::system(text);
     if conv.first().is_some_and(|m| m.role == ChatRole::System) {
         conv[0] = system(&primary);
@@ -203,6 +279,9 @@ fn place(conv: &mut Vec<ChatMessage>, primary: String, trailing: Option<String>)
         conv.insert(0, system(&primary));
     }
     conv.insert(1, system(&tool_usage_prompt()));
+    if let Some(extra) = extra {
+        conv.insert(2, system(&extra));
+    }
     if let Some(trailing) = trailing {
         let index = conv
             .iter()
@@ -243,7 +322,7 @@ mod tests {
     fn overrides_leading_system_and_inserts_tool_prompt() {
         // A session seeded before this turn: leading system message plus history.
         let mut msgs = vec![ChatMessage::system("OLD SOUL"), ChatMessage::user("hi")];
-        place(&mut msgs, "MEMORY".to_string(), None);
+        place(&mut msgs, "MEMORY".to_string(), None, None);
 
         // Leading system message is replaced (not duplicated), tool prompt sits
         // right after it, and the conversation is preserved.
@@ -260,7 +339,7 @@ mod tests {
     #[test]
     fn inserts_system_messages_when_none_present() {
         let mut msgs = vec![ChatMessage::user("hi")];
-        place(&mut msgs, "MEMORY".to_string(), None);
+        place(&mut msgs, "MEMORY".to_string(), None, None);
 
         assert_eq!(
             shape(&msgs),
@@ -280,14 +359,14 @@ mod tests {
     fn system_block_does_not_accumulate_across_turns() {
         let mut msgs = vec![ChatMessage::user("hi")];
         for _ in 0..3 {
-            place(&mut msgs, "MEMORY".to_string(), None);
+            place(&mut msgs, "MEMORY".to_string(), None, None);
             // What the run returns to callers for storage.
             msgs = msgs
                 .into_iter()
                 .skip_while(|m| m.role == ChatRole::System)
                 .collect();
         }
-        place(&mut msgs, "MEMORY".to_string(), None);
+        place(&mut msgs, "MEMORY".to_string(), None, None);
         assert_eq!(
             shape(&msgs),
             vec![
@@ -344,5 +423,19 @@ mod tests {
         assert!(system.contains("当前群聊：产品讨论"));
         assert!(system.contains("群主题：确定下个版本的功能优先级"));
         assert!(system.contains("群成员：主人、小宠、小智"));
+    }
+
+    #[test]
+    fn pet_action_list_backticks_each_stem() {
+        let list = format_action_list(&["idle".to_string(), "wag".to_string()]);
+        assert_eq!(list, "`idle`、`wag`");
+    }
+
+    #[test]
+    fn pet_action_template_documents_the_tag_and_fills_actions() {
+        let text = prompts::render(PromptKey::PetAction.default_text(), &[("actions", "`idle`、`wag`")]);
+        assert!(text.contains("<system-pet-action>"));
+        assert!(text.contains("`idle`、`wag`"));
+        assert!(!text.contains("{{actions}}"));
     }
 }

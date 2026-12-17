@@ -167,14 +167,14 @@ body {
 }
 
 /* Thinking: gentle tilt, eases in/out as the state changes */
-.builtin-pet[data-emotion="thinking"] {
+.builtin-pet[data-action="thinking"] {
   transform: rotate(-4deg);
   transform-origin: 50% 86%;
   transition: transform 0.4s ease;
 }
 
 /* Happy: small hop, twice */
-.builtin-pet[data-emotion="happy"] {
+.builtin-pet[data-action="happy"] {
   transform-origin: 50% 90%;
   animation: builtin-pet-hop 0.55s ease-in-out 2;
 }
@@ -184,8 +184,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .builtin-pet[data-emotion="thinking"] { transform: none; }
-  .builtin-pet[data-emotion="happy"] { animation: none; }
+  .builtin-pet[data-action="thinking"] { transform: none; }
+  .builtin-pet[data-action="happy"] { animation: none; }
 }
 
 /* ---------- Floating ball ----------

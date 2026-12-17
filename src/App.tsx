@@ -4,7 +4,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { invoke } from "@tauri-apps/api/core";
 import { Live2DCharacter } from "./components/Live2DCharacter";
 import { GallerySlideshow } from "./components/GallerySlideshow";
-import { AnimatedPet, type Emotion } from "./components/AnimatedPet";
+import { AnimatedPet } from "./components/AnimatedPet";
 import { ChatThread } from "./components/ChatThread";
 import { ChatInput } from "./components/ChatInput";
 import {
@@ -18,6 +18,7 @@ import { useChat } from "./hooks/useChat";
 import { useAutoHide } from "./hooks/useAutoHide";
 import { useSettings } from "./hooks/useSettings";
 import { useTauriEvent } from "./hooks/useTauriEvent";
+import { usePetAction } from "./hooks/usePetAction";
 import { useI18n } from "./i18n";
 
 // Breathing room under the pet once the window shrinks to it, so the bottom
@@ -60,34 +61,9 @@ function App() {
     !!settings.live_2d_model_path &&
     !!settings.live_2d_core_path;
 
-  // Built-in pet emotion, derived purely from chat state (no backend / LLM tag):
-  // idle by default → thinking while a turn streams → happy for a couple of
-  // seconds the moment a reply finishes → back to idle. Tracks the previous
-  // loading flag so a happy burst only fires on the true→false edge (not on
-  // launch). The Live2D/gallery modes ignore this; it only feeds AnimatedPet.
-  const [emotion, setEmotion] = useState<Emotion>("idle");
-  const prevLoadingRef = useRef(isLoading);
-  const happyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    const wasLoading = prevLoadingRef.current;
-    prevLoadingRef.current = isLoading;
-    if (isLoading) {
-      if (happyTimerRef.current) {
-        clearTimeout(happyTimerRef.current);
-        happyTimerRef.current = null;
-      }
-      setEmotion("thinking");
-    } else if (wasLoading) {
-      setEmotion("happy");
-      if (happyTimerRef.current) clearTimeout(happyTimerRef.current);
-      happyTimerRef.current = setTimeout(() => setEmotion("idle"), 2000);
-    }
-    return () => {
-      if (happyTimerRef.current) {
-        clearTimeout(happyTimerRef.current);
-      }
-    };
-  }, [isLoading]);
+  // The pet rests on `idle`; any expression/action is driven solely by a
+  // `<system-pet-action>` tag in the model's reply (shown 5s, then back to idle).
+  const petAction = usePetAction(currentResponse);
 
   // The main window is hidden while the panel is open (open_panel) — and that's
   // where Live2D settings are edited. A Live2D canvas built while the window is
@@ -218,11 +194,10 @@ function App() {
         </div>
       ) : (
         // Image pet: the raster character — bundled `public/pet` art by default,
-        // or the user-chosen `pet_image_dir` when set (per-emotion files with a
-        // bundled fallback, see AnimatedPet). Emotions come from chat state:
-        // idle → thinking while a turn streams → happy when it finishes.
+        // or the user-chosen `pet_image_dir` when set (see AnimatedPet). It rests
+        // on `idle`; the model's action tags drive any expression for 5s.
         <div ref={petBlockRef} className="animate-breath pointer-events-none mx-auto w-[260px] shrink-0 pt-11">
-          <AnimatedPet emotion={emotion} dir={settings.pet_image_dir} />
+          <AnimatedPet action={petAction} dir={settings.pet_image_dir} />
         </div>
       )}
 

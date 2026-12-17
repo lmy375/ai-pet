@@ -46,9 +46,9 @@ export function useSettingsPickers({ form, setForm, saveSettings, commitSettings
     }
   };
 
-  /** Pick the image-pet directory and validate it before committing: every
-   *  emotion (idle / thinking / happy) must have an image file, otherwise the
-   *  choice is rejected — no silent fallback to the built-in art. */
+  /** Pick the image-pet directory and validate it before committing: it must
+   *  contain an `idle` image (the resting look). Every other image is an action
+   *  the model can trigger by name. */
   const handlePickPetImageDir = async () => {
     try {
       const defaultPath =
@@ -64,9 +64,10 @@ export function useSettingsPickers({ form, setForm, saveSettings, commitSettings
           .filter((i) => i.kind === "image")
           .map((i) => i.path.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "").toLowerCase()),
       );
-      const missing = (["idle", "thinking", "happy"] as const).filter((e) => !stems.has(e));
-      if (missing.length > 0) {
-        status.fail(t("settings.pet.imageIncomplete", { missing: missing.join(", ") }));
+      // idle is the resting look and must exist; every other image is an action
+      // the model can trigger by name, so nothing else is required.
+      if (!stems.has("idle")) {
+        status.fail(t("settings.pet.imageIncomplete"));
         return;
       }
       commitSettings({ ...form, pet_image_dir: picked });
