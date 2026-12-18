@@ -4,7 +4,7 @@ import { useI18n } from "../i18n";
 
 interface MediaItem {
   path: string;
-  kind: "image" | "video";
+  kind: "image" | "video" | "svg";
 }
 
 /**
@@ -53,7 +53,7 @@ export function GallerySlideshow({ dir, intervalSec }: { dir: string; intervalSe
   // Image timer (videos advance via onEnded instead). Clamp to a sane minimum so
   // a misconfigured 0 doesn't spin. Keyed on `tick` so it restarts on every draw.
   useEffect(() => {
-    if (!current || current.kind !== "image") return;
+    if (!current || current.kind === "video") return;
     const ms = Math.max(1, intervalSec || 10) * 1000;
     const t = setTimeout(() => advanceRef.current(), ms);
     return () => clearTimeout(t);

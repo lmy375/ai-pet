@@ -91,6 +91,16 @@ fn tool_usage_prompt() -> String {
 /// Image extensions treated as action frames — mirrors the gallery scanner.
 const PET_ACTION_IMAGE_EXTS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"];
 
+/// The image pet's actions when no custom directory is configured.
+const BUILTIN_IMAGE_ACTIONS: [&str; 3] = ["idle", "thinking", "happy"];
+
+/// The SVG pet reads only `.svg` files as actions (each file may animate itself).
+const PET_ACTION_SVG_EXTS: [&str; 1] = ["svg"];
+
+/// The SVG pet's actions when no custom directory is configured — matches the
+/// bundled art under `public/pet-svg/`.
+const BUILTIN_SVG_ACTIONS: [&str; 6] = ["idle", "wave", "happy", "thinking", "love", "sleep"];
+
 /// Render the action list as backticked, comma-joined stems for the prompt.
 fn format_action_list(actions: &[String]) -> String {
     actions
@@ -100,14 +110,12 @@ fn format_action_list(actions: &[String]) -> String {
         .join("、")
 }
 
-/// Action stems available from `dir` (image files only, lowercased and sorted,
-/// deduped), or the built-in trio when no custom directory is configured.
-fn available_actions(dir: &str) -> Vec<String> {
+/// Action stems available from `dir` (files whose extension is in `exts`,
+/// lowercased and sorted, deduped), or `builtins` when no custom directory is
+/// configured.
+fn available_actions(dir: &str, exts: &[&str], builtins: &[&str]) -> Vec<String> {
     if dir.trim().is_empty() {
-        return ["idle", "thinking", "happy"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
+        return builtins.iter().map(|s| s.to_string()).collect();
     }
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
@@ -117,7 +125,7 @@ fn available_actions(dir: &str) -> Vec<String> {
         .filter_map(|entry| {
             let path = entry.path();
             let ext = path.extension()?.to_str()?.to_ascii_lowercase();
-            if !PET_ACTION_IMAGE_EXTS.contains(&ext.as_str()) {
+            if !exts.contains(&ext.as_str()) {
                 return None;
             }
             Some(path.file_stem()?.to_str()?.to_ascii_lowercase())
@@ -128,15 +136,25 @@ fn available_actions(dir: &str) -> Vec<String> {
     out
 }
 
-/// The pet-action directive for this turn, or `None` when the pet isn't the
-/// image kind or has no action. Reads the live settings so a directory switched
-/// in the UI applies from the very next message on.
+/// The pet-action directive for this turn, or `None` when the pet isn't a
+/// name-per-file kind (image / svg) or has no action. Reads the live settings
+/// so a directory switched in the UI applies from the very next message on.
 fn pet_action_prompt() -> Option<String> {
     let settings = crate::settings::snapshot().ok()?;
-    if settings.pet_kind != "image" {
-        return None;
-    }
-    let actions = available_actions(&settings.pet_image_dir);
+    let (dir, exts, builtins): (&str, &[&str], &[&str]) = match settings.pet_kind.as_str() {
+        "image" => (
+            &settings.pet_image_dir,
+            &PET_ACTION_IMAGE_EXTS,
+            &BUILTIN_IMAGE_ACTIONS,
+        ),
+        "svg" => (
+            &settings.pet_svg_dir,
+            &PET_ACTION_SVG_EXTS,
+            &BUILTIN_SVG_ACTIONS,
+        ),
+        _ => return None,
+    };
+    let actions = available_actions(dir, exts, builtins);
     if actions.is_empty() {
         return None;
     }
@@ -437,5 +455,36 @@ mod tests {
         assert!(text.contains("<system-pet-action>"));
         assert!(text.contains("`idle`、`wag`"));
         assert!(!text.contains("{{actions}}"));
+    }
+
+    #[test]
+    fn pet_action_prompt_documents_the_optional_bubble() {
+        let text = PromptKey::PetAction.default_text();
+        assert!(text.contains("\"bubble\""));
+    }
+
+    #[test]
+    fn available_actions_uses_builtins_and_filters_by_extension() {
+        // Empty dir -> the kind's built-in list.
+        let builtins: Vec<String> = BUILTIN_SVG_ACTIONS.iter().map(|s| s.to_string()).collect();
+        assert_eq!(
+            available_actions("", &PET_ACTION_SVG_EXTS, &BUILTIN_SVG_ACTIONS),
+            builtins
+        );
+
+        // A real folder: only the requested extension counts (svg here), stems
+        // are lowercased, sorted and deduped; png is ignored.
+        let dir = std::env::temp_dir().join(format!("pet-actions-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["Wave.SVG", "idle.svg", "happy.png"] {
+            std::fs::write(dir.join(name), b"x").unwrap();
+        }
+        let actions = available_actions(
+            dir.to_str().unwrap(),
+            &PET_ACTION_SVG_EXTS,
+            &BUILTIN_SVG_ACTIONS,
+        );
+        assert_eq!(actions, vec!["idle".to_string(), "wave".to_string()]);
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

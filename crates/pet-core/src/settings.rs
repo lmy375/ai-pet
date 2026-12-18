@@ -236,9 +236,10 @@ pub struct AppSettings {
     /// UI language: "zh" or "en".
     #[serde(default = "default_language")]
     pub language: String,
-    /// Which visual the pet window shows: `"live2d"` | `"gallery"` | `"image"`.
-    /// Live2D additionally requires both `live_2d_*` paths, gallery requires
-    /// `gallery_dir` — the settings UI enforces this before switching kinds.
+    /// Which visual the pet window shows:
+    /// `"live2d"` | `"gallery"` | `"image"` | `"svg"`. Live2D additionally
+    /// requires both `live_2d_*` paths, gallery requires `gallery_dir` — the
+    /// settings UI enforces this before switching kinds.
     #[serde(default = "default_pet_kind")]
     pub pet_kind: String,
     /// Directory the image pet reads its art from. Files are matched to
@@ -247,6 +248,12 @@ pub struct AppSettings {
     /// art. Empty = fully built-in.
     #[serde(default)]
     pub pet_image_dir: String,
+    /// Directory the SVG pet reads its animations from. Files are matched to
+    /// actions by file stem (`idle` / `wave` / …) and must be `.svg`; a missing
+    /// action falls back to the bundled `public/pet-svg` art. Empty = fully
+    /// built-in.
+    #[serde(default)]
+    pub pet_svg_dir: String,
     /// Directory the gallery slideshow draws media from (empty = not chosen).
     #[serde(default)]
     pub gallery_dir: String,
@@ -466,6 +473,7 @@ impl Default for AppSettings {
             language: default_language(),
             pet_kind: default_pet_kind(),
             pet_image_dir: String::new(),
+            pet_svg_dir: String::new(),
             gallery_dir: String::new(),
             gallery_interval: default_gallery_interval(),
             search_api_key: String::new(),

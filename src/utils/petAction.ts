@@ -1,25 +1,34 @@
 /** Parsing helpers for the `<system-pet-action>{json}</system-pet-action>` tag
  *  the model emits to trigger a custom pet action/expression. */
 
+/** A triggered pet action: the action name plus an optional speech bubble. */
+export interface PetActionPayload {
+  /** Action / expression name, lowercased (matches a frame file stem). */
+  action: string;
+  /** Optional short word or emoji shown in a bubble above the pet. */
+  bubble?: string;
+}
+
 /** One piece of assistant text after splitting out pet-action tags. */
 export type PetActionSegment =
   | { kind: "text"; text: string }
-  | { kind: "action"; action: string };
+  | { kind: "action"; payload: PetActionPayload };
 
 const OPEN_TAG = "<system-pet-action>";
 const CLOSE_TAG = "</system-pet-action>";
 const TAG_RE = /<system-pet-action>\s*(\{[\s\S]*?\})\s*<\/system-pet-action>/g;
 
-/** Parse a tag's JSON payload into a normalized action name, or null if the
- *  JSON is invalid or carries no usable `action` string. */
-export function parsePetAction(json: string): string | null {
+/** Parse a tag's JSON payload into an action plus optional bubble text, or null
+ *  if the JSON is invalid or carries no usable `action` string. */
+export function parsePetAction(json: string): PetActionPayload | null {
   try {
     const value: unknown = JSON.parse(json);
-    if (value && typeof value === "object" && "action" in value) {
-      const action = (value as { action?: unknown }).action;
-      if (typeof action === "string" && action.trim()) return action.trim().toLowerCase();
-    }
-    return null;
+    if (!value || typeof value !== "object") return null;
+    const record = value as Record<string, unknown>;
+    const action = typeof record.action === "string" ? record.action.trim().toLowerCase() : "";
+    if (!action) return null;
+    const bubble = typeof record.bubble === "string" ? record.bubble.trim() : "";
+    return bubble ? { action, bubble } : { action };
   } catch {
     return null;
   }
@@ -46,8 +55,8 @@ export function splitPetActions(text: string): PetActionSegment[] {
   let match: RegExpExecArray | null;
   while ((match = TAG_RE.exec(text))) {
     if (match.index > last) segments.push({ kind: "text", text: text.slice(last, match.index) });
-    const action = parsePetAction(match[1]);
-    if (action) segments.push({ kind: "action", action });
+    const payload = parsePetAction(match[1]);
+    if (payload) segments.push({ kind: "action", payload });
     last = match.index + match[0].length;
   }
   let tail = text.slice(last);

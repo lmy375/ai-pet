@@ -8,10 +8,13 @@
  * Rendering picks, in order: the tag-triggered action (only if its image exists)
  * → the base chat-state expression → `idle`. A missing frame never flashes raw:
  * it falls through to the next choice, so an unknown action is simply ignored.
+ * A triggered action may carry a `bubble` shown above the character.
  */
 
 import { useEffect, useState } from "react";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import type { PetActionPayload } from "../utils/petAction";
+import { PetBubble } from "./PetBubble";
 
 /** Expressions with shipped art under `public/pet/`. */
 const BUILTIN: readonly string[] = ["idle", "thinking", "happy"];
@@ -62,8 +65,8 @@ export function AnimatedPet({
 }: {
   /** Resting expression when no action is active. Defaults to "idle". */
   base?: string;
-  /** Tag-triggered action; shown only while its image exists, else ignored. */
-  action?: string | null;
+  /** Tag-triggered action + optional bubble; shown only while its image exists. */
+  action?: PetActionPayload | null;
   dir?: string;
 }) {
   const { frames, ready } = usePetFrames(dir);
@@ -77,19 +80,26 @@ export function AnimatedPet({
 
   // A trigger only takes over when its frame exists; otherwise fall through to
   // the base expression, then idle — so unknown actions are ignored, not blank.
+  const wanted = action?.action ?? null;
   const activeName =
-    action && fileFor(action) ? action : fileFor(base) ? base : fileFor("idle") ? "idle" : null;
+    wanted && fileFor(wanted) ? wanted : fileFor(base) ? base : fileFor("idle") ? "idle" : null;
   if (!activeName) return null;
   const resolved = fileFor(activeName)!;
   const src = configured ? convertFileSrc(resolved) : resolved;
 
+  // The bubble belongs to the triggered action, not to the resting expression.
+  const bubble = wanted && activeName === wanted ? action?.bubble : undefined;
+
   return (
-    <img
-      src={src}
-      alt="pet"
-      draggable={false}
-      data-action={activeName}
-      className="builtin-pet block h-auto w-full select-none"
-    />
+    <div className="relative w-full">
+      <img
+        src={src}
+        alt="pet"
+        draggable={false}
+        data-action={activeName}
+        className="builtin-pet block h-auto w-full select-none"
+      />
+      <PetBubble text={bubble} />
+    </div>
   );
 }

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <style>
+    .pet { transform-box: fill-box; transform-origin: center center; animation: heartbeat 1.4s ease-in-out infinite; }
+    .h1 { transform-box: fill-box; transform-origin: center; animation: rise 2.4s ease-in-out infinite; }
+    .h2 { animation-delay: 0.8s; }
+    .h3 { animation-delay: 1.6s; }
+    @keyframes heartbeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.05); } 30% { transform: scale(1); } 45% { transform: scale(1.045); } }
+    @keyframes rise { 0% { opacity: 0; transform: translateY(6px) scale(0.8); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px) scale(1.05); } }
+    @media (prefers-reduced-motion: reduce) { .pet, .h1, .h2, .h3 { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe1ec" />
+      <stop offset="1" stop-color="#ffb9d2" />
+    </linearGradient>
+  </defs>
+  <g class="pet">
+    <ellipse cx="100" cy="176" rx="52" ry="8" fill="#000000" opacity="0.08" />
+    <path class="h1" d="M40 88 C38 85 33 86 33 90 C33 93 37 95 40 98 C43 95 47 93 47 90 C47 86 42 85 40 88 Z" fill="#ff87a3" />
+    <path class="h1 h2" d="M162 70 C160 67 155 68 155 72 C155 75 159 77 162 80 C165 77 169 75 169 72 C169 68 164 67 162 70 Z" fill="#ff87a3" />
+    <path class="h1 h3" d="M150 108 C148 105 143 106 143 110 C143 113 147 115 150 118 C153 115 157 113 157 110 C157 106 152 105 150 108 Z" fill="#ff87a3" />
+    <path d="M56 80 Q50 46 76 60 Z" fill="url(#body)" stroke="#f19ab8" stroke-width="3" stroke-linejoin="round" />
+    <path d="M144 80 Q150 46 124 60 Z" fill="url(#body)" stroke="#f19ab8" stroke-width="3" stroke-linejoin="round" />
+    <ellipse cx="100" cy="120" rx="60" ry="56" fill="url(#body)" stroke="#f19ab8" stroke-width="3" />
+    <path d="M80 105 C77 101 71 102 71 107 C71 111 76 114 80 118 C84 114 89 111 89 107 C89 102 83 101 80 105 Z" fill="#ff5a7a" />
+    <path d="M120 105 C117 101 111 102 111 107 C111 111 116 114 120 118 C124 114 129 111 129 107 C129 102 123 101 120 105 Z" fill="#ff5a7a" />
+    <ellipse cx="64" cy="134" rx="9" ry="5" fill="#ff8fbe" opacity="0.5" />
+    <ellipse cx="136" cy="134" rx="9" ry="5" fill="#ff8fbe" opacity="0.5" />
+    <path d="M92 132 Q100 139 108 132" fill="none" stroke="#6b5b64" stroke-width="2.6" stroke-linecap="round" />
+  </g>
+</svg>

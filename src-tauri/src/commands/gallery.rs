@@ -11,12 +11,15 @@ pub struct MediaItem {
 }
 
 const IMAGE_EXTS: &[&str] = &["jpg", "jpeg", "png", "gif", "webp", "bmp", "avif"];
+const SVG_EXTS: &[&str] = &["svg"];
 const VIDEO_EXTS: &[&str] = &["mp4", "webm", "mov", "m4v", "ogv"];
 
 fn classify(ext: &str) -> Option<&'static str> {
     let ext = ext.to_ascii_lowercase();
     if IMAGE_EXTS.contains(&ext.as_str()) {
         Some("image")
+    } else if SVG_EXTS.contains(&ext.as_str()) {
+        Some("svg")
     } else if VIDEO_EXTS.contains(&ext.as_str()) {
         Some("video")
     } else {

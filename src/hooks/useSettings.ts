@@ -70,11 +70,14 @@ export interface AppSettings {
   /** Path to live2dcubismcore.min.js. Empty = not set (same notice). */
   live_2d_core_path: string;
   language: string;
-  /** Which visual the pet window shows: "live2d" | "gallery" | "image". */
+  /** Which visual the pet window shows: "live2d" | "gallery" | "image" | "svg". */
   pet_kind: string;
   /** Directory the image pet reads its art from (idle/thinking/happy files).
    *  Empty = the bundled public/pet art. */
   pet_image_dir: string;
+  /** Directory the svg pet reads its animations from (idle/wave .svg files).
+   *  Empty = the bundled public/pet-svg art. */
+  pet_svg_dir: string;
   gallery_dir: string;
   gallery_interval: number;
   /** Tavily API key for the web_search tool (shared by all agents). Empty = disabled. */
@@ -157,6 +160,7 @@ export const EMPTY_SETTINGS: AppSettings = {
   language: "",
   pet_kind: "",
   pet_image_dir: "",
+  pet_svg_dir: "",
   gallery_dir: "",
   gallery_interval: 0,
   search_api_key: "",

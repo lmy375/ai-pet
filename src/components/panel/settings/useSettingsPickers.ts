@@ -76,6 +76,36 @@ export function useSettingsPickers({ form, setForm, saveSettings, commitSettings
     }
   };
 
+  /** Pick the SVG-pet directory and validate it before committing: it must
+   *  contain an `idle.svg` (the resting look). Every other `.svg` is an action
+   *  the model can trigger by name. */
+  const handlePickPetSvgDir = async () => {
+    try {
+      const defaultPath =
+        form.pet_svg_dir ||
+        (await invoke<string | null>("default_gallery_dir").catch(() => null)) ||
+        undefined;
+      const picked = await open({ directory: true, multiple: false, defaultPath });
+      if (typeof picked !== "string") return;
+
+      const items = await invoke<{ path: string; kind: string }[]>("list_gallery_media", { dir: picked });
+      const stems = new Set(
+        items
+          .filter((i) => i.kind === "svg")
+          .map((i) => i.path.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "").toLowerCase()),
+      );
+      // idle.svg is the resting look and must exist; every other file is an
+      // action the model can trigger by name.
+      if (!stems.has("idle")) {
+        status.fail(t("settings.pet.svgIncomplete"));
+        return;
+      }
+      commitSettings({ ...form, pet_svg_dir: picked });
+    } catch (e: any) {
+      status.fail(t("settings.pickDirFailed", { error: e }));
+    }
+  };
+
   // Persist a new skills dir and immediately re-scan it, so the list below the
   // input always reflects the directory shown in it.
   const commitSkillsDir = async (skills_dir: string) => {
@@ -164,6 +194,7 @@ export function useSettingsPickers({ form, setForm, saveSettings, commitSettings
     pickDirectory,
     handleOpenPath,
     handlePickPetImageDir,
+    handlePickPetSvgDir,
     commitSkillsDir,
     handlePickSkillsDir,
     handleOpenConfigDir,

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <style>
+    .pet { transform-box: fill-box; transform-origin: center bottom; animation: breathe 2s ease-in-out infinite; }
+    .arm { transform-box: fill-box; transform-origin: bottom center; animation: wave 0.7s ease-in-out infinite; }
+    @keyframes breathe { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-2px) scaleY(1.02); } }
+    @keyframes wave { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(-34deg); } }
+    @media (prefers-reduced-motion: reduce) { .pet, .arm { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe1ec" />
+      <stop offset="1" stop-color="#ffb9d2" />
+    </linearGradient>
+  </defs>
+  <g class="pet">
+    <ellipse cx="100" cy="176" rx="52" ry="8" fill="#000000" opacity="0.08" />
+    <path d="M56 80 Q50 46 76 60 Z" fill="url(#body)" stroke="#f19ab8" stroke-width="3" stroke-linejoin="round" />
+    <path d="M144 80 Q150 46 124 60 Z" fill="url(#body)" stroke="#f19ab8" stroke-width="3" stroke-linejoin="round" />
+    <ellipse cx="100" cy="120" rx="60" ry="56" fill="url(#body)" stroke="#f19ab8" stroke-width="3" />
+    <g class="eyes">
+      <path d="M72 112 Q80 103 88 112" fill="none" stroke="#3a3140" stroke-width="4" stroke-linecap="round" />
+      <path d="M112 112 Q120 103 128 112" fill="none" stroke="#3a3140" stroke-width="4" stroke-linecap="round" />
+    </g>
+    <ellipse cx="64" cy="130" rx="9" ry="5" fill="#ff8fbe" opacity="0.5" />
+    <ellipse cx="136" cy="130" rx="9" ry="5" fill="#ff8fbe" opacity="0.5" />
+    <path d="M90 128 Q100 140 110 128" fill="none" stroke="#6b5b64" stroke-width="2.8" stroke-linecap="round" />
+    <g class="arm">
+      <rect x="142" y="66" width="17" height="60" rx="8.5" fill="url(#body)" stroke="#f19ab8" stroke-width="3" />
+      <ellipse cx="150.5" cy="62" rx="12" ry="12" fill="url(#body)" stroke="#f19ab8" stroke-width="3" />
+    </g>
+  </g>
+</svg>

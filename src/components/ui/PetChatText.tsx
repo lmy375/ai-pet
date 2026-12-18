@@ -11,7 +11,7 @@ export function PetChatText({ text }: { text: string }) {
     <>
       {segments.map((seg, i) =>
         seg.kind === "action" ? (
-          <PetActionChip key={i} action={seg.action} />
+          <PetActionChip key={i} action={seg.payload.action} />
         ) : seg.text.trim() ? (
           <Markdown key={i} text={seg.text} />
         ) : null,

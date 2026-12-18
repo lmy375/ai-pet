@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Live2DCharacter } from "./components/Live2DCharacter";
 import { GallerySlideshow } from "./components/GallerySlideshow";
 import { AnimatedPet } from "./components/AnimatedPet";
+import { SvgPet } from "./components/SvgPet";
 import { ChatThread } from "./components/ChatThread";
 import { ChatInput } from "./components/ChatInput";
 import {
@@ -60,6 +61,8 @@ function App() {
     settings.pet_kind === "live2d" &&
     !!settings.live_2d_model_path &&
     !!settings.live_2d_core_path;
+  // SVG pet always has bundled art, so the kind alone selects it.
+  const svgOn = settings.pet_kind === "svg";
 
   // The pet rests on `idle`; any expression/action is driven solely by a
   // `<system-pet-action>` tag in the model's reply (shown 5s, then back to idle).
@@ -191,6 +194,13 @@ function App() {
               corePath={settings.live_2d_core_path}
             />
           )}
+        </div>
+      ) : svgOn ? (
+        // SVG pet: bundled `public/pet-svg` art by default, or the user-chosen
+        // `pet_svg_dir`. Each action is a self-animating .svg; a triggered action
+        // may carry a bubble shown above the character.
+        <div ref={petBlockRef} className="animate-breath pointer-events-none mx-auto w-[260px] shrink-0 pt-11">
+          <SvgPet action={petAction} dir={settings.pet_svg_dir} />
         </div>
       ) : (
         // Image pet: the raster character — bundled `public/pet` art by default,
