@@ -92,7 +92,7 @@ fn tool_usage_prompt() -> String {
 const PET_ACTION_IMAGE_EXTS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"];
 
 /// The image pet's actions when no custom directory is configured.
-const BUILTIN_IMAGE_ACTIONS: [&str; 3] = ["idle", "thinking", "happy"];
+const BUILTIN_IMAGE_ACTIONS: [&str; 6] = ["idle", "thinking", "happy", "wave", "love", "sleep"];
 
 /// The SVG pet reads only `.svg` files as actions (each file may animate itself).
 const PET_ACTION_SVG_EXTS: [&str; 1] = ["svg"];

@@ -160,8 +160,9 @@ body {
 
 /* ---------- Built-in pet (raster /pet/*.png) ----------
    Whole-character breathing is the shared .animate-breath on the wrapper. The
-   <img> swaps per emotion for the expression; CSS adds a thinking head tilt and
-   a happy little hop. The img is a normal HTML box, so % origins just work. */
+   <img> swaps per emotion for the expression; CSS adds a thinking head tilt, a
+   happy little hop, a wave sway, a love heartbeat and a sleepy sway. The img is
+   a normal HTML box, so % origins just work. */
 .builtin-pet {
   -webkit-user-drag: none;
 }
@@ -183,9 +184,43 @@ body {
   45%, 55% { transform: translateY(-11px); }
 }
 
+/* Wave: gentle side-to-side sway while greeting */
+.builtin-pet[data-action="wave"] {
+  transform-origin: 50% 88%;
+  animation: builtin-pet-wave 0.9s ease-in-out infinite;
+}
+@keyframes builtin-pet-wave {
+  0%, 100% { transform: rotate(2deg); }
+  50% { transform: rotate(-2.5deg); }
+}
+
+/* Love: soft heartbeat pulse */
+.builtin-pet[data-action="love"] {
+  transform-origin: 50% 88%;
+  animation: builtin-pet-love 1.4s ease-in-out infinite;
+}
+@keyframes builtin-pet-love {
+  0%, 100% { transform: scale(1); }
+  15%, 45% { transform: scale(1.035); }
+  30% { transform: scale(1.01); }
+}
+
+/* Sleep: slow sleepy nod */
+.builtin-pet[data-action="sleep"] {
+  transform-origin: 50% 88%;
+  animation: builtin-pet-sleep 3.6s ease-in-out infinite;
+}
+@keyframes builtin-pet-sleep {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50% { transform: rotate(-3deg) translateY(2px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .builtin-pet[data-action="thinking"] { transform: none; }
-  .builtin-pet[data-action="happy"] { animation: none; }
+  .builtin-pet[data-action="happy"],
+  .builtin-pet[data-action="wave"],
+  .builtin-pet[data-action="love"],
+  .builtin-pet[data-action="sleep"] { animation: none; }
 }
 
 /* ---------- Floating ball ----------

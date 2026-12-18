@@ -1,9 +1,9 @@
 /**
- * The image pet's art. Bundled raster art ships in `public/pet/*.png`
- * (idle / thinking / happy). A user folder (`pet_image_dir`) can hold any number
- * of images — each file name (stem, case-insensitive, any image extension) is an
- * "action" the model may trigger with a `<system-pet-action>` tag, alongside the
- * automatic idle / thinking / happy states.
+ * The image pet's art. Bundled raster art ships in `public/pet/*.png` (idle /
+ * thinking / happy / wave / love / sleep). A user folder (`pet_image_dir`) can
+ * hold any number of images — each file name (stem, case-insensitive, any image
+ * extension) is an "action" the model may trigger with a `<system-pet-action>`
+ * tag, alongside the automatic idle / thinking / happy states.
  *
  * Rendering picks, in order: the tag-triggered action (only if its image exists)
  * → the base chat-state expression → `idle`. A missing frame never flashes raw:
@@ -17,7 +17,7 @@ import type { PetActionPayload } from "../utils/petAction";
 import { PetBubble } from "./PetBubble";
 
 /** Expressions with shipped art under `public/pet/`. */
-const BUILTIN: readonly string[] = ["idle", "thinking", "happy"];
+const BUILTIN: readonly string[] = ["idle", "thinking", "happy", "wave", "love", "sleep"];
 
 /** Directory scan result: action name (lowercased stem) → absolute file path. */
 type PetFrames = Record<string, string>;

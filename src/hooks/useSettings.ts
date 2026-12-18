@@ -72,7 +72,7 @@ export interface AppSettings {
   language: string;
   /** Which visual the pet window shows: "live2d" | "gallery" | "image" | "svg". */
   pet_kind: string;
-  /** Directory the image pet reads its art from (idle/thinking/happy files).
+  /** Directory the image pet reads its art from (idle/thinking/happy/wave/love/sleep files).
    *  Empty = the bundled public/pet art. */
   pet_image_dir: string;
   /** Directory the svg pet reads its animations from (idle/wave .svg files).

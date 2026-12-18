@@ -243,9 +243,9 @@ pub struct AppSettings {
     #[serde(default = "default_pet_kind")]
     pub pet_kind: String,
     /// Directory the image pet reads its art from. Files are matched to
-    /// emotions by file stem (`idle` / `thinking` / `happy`, any image
-    /// extension); a missing emotion falls back to the bundled `public/pet`
-    /// art. Empty = fully built-in.
+    /// emotions by file stem (`idle` / `thinking` / `happy` / `wave` / `love` /
+    /// `sleep`, any image extension); a missing emotion falls back to the
+    /// bundled `public/pet` art. Empty = fully built-in.
     #[serde(default)]
     pub pet_image_dir: String,
     /// Directory the SVG pet reads its animations from. Files are matched to
