@@ -1,9 +1,11 @@
 /**
  * The SVG pet's art. Bundled animations ship in `public/pet-svg/*.svg`
- * (idle / wave). A user folder (`pet_svg_dir`) can hold any number of `.svg`
- * files — each file name (stem, case-insensitive) is an "action" the model may
- * trigger with a `<system-pet-action>` tag. Each SVG animates itself via CSS or
- * SMIL inside the file, so it plays even when loaded through an `<img>`.
+ * (idle / wave / happy / thinking / love / sleep): each self-contained SVG
+ * embeds the 3D raster character plus CSS animation and vector accents
+ * (thought bubble, sparkles, floating hearts, Zzz), so it stays as crisp as the
+ * image pet while playing through an `<img>`. A user folder (`pet_svg_dir`) can
+ * hold any number of `.svg` files — each file name (stem, case-insensitive) is
+ * an "action" the model may trigger with a `<system-pet-action>` tag.
  *
  * Rendering picks, in order: the tag-triggered action (only if its file exists)
  * → `idle`. A missing frame falls through, so an unknown action is ignored
