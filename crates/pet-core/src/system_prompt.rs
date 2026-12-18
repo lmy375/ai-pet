@@ -11,6 +11,7 @@
 //! assembly order lives here rather than in six near-identical functions.
 
 use genai::chat::{ChatMessage, ChatRole};
+use std::collections::BTreeMap;
 
 use crate::memory;
 use crate::prompts::{self, PromptKey};
@@ -96,11 +97,51 @@ const PET_ACTION_EXTS: [&str; 8] = ["png", "jpg", "jpeg", "webp", "gif", "bmp", 
 /// bundled art under `public/pet/*.svg`.
 const BUILTIN_PET_ACTIONS: [&str; 6] = ["idle", "thinking", "happy", "wave", "love", "sleep"];
 
-/// Render the action list as backticked, comma-joined stems for the prompt.
-fn format_action_list(actions: &[String]) -> String {
+/// Optional scene hints file inside an action folder: maps action stems (the
+/// file names without extension) to a short description of when to use them.
+const PET_ACTIONS_CONFIG: &str = "pet.yaml";
+
+/// Scene hints for the bundled actions — the same format as a user folder's
+/// `pet.yaml`, embedded at build time so it also works in the packaged app.
+const BUILTIN_PET_ACTIONS_CONFIG: &str = include_str!("../../../public/pet/pet.yaml");
+
+/// Parse `pet.yaml` into lowercased action stem -> one-line scene hint. Keys
+/// are lowercased to match file stems; whitespace is collapsed so each hint
+/// stays inline in the prompt. A malformed file yields no hints rather than
+/// disabling the action list.
+fn action_hints(yaml: &str) -> BTreeMap<String, String> {
+    let Ok(raw) = serde_yaml::from_str::<BTreeMap<String, String>>(yaml) else {
+        return BTreeMap::new();
+    };
+    raw.into_iter()
+        .filter_map(|(name, description)| {
+            let name = name.trim().to_ascii_lowercase();
+            let description = description.split_whitespace().collect::<Vec<_>>().join(" ");
+            (!name.is_empty() && !description.is_empty()).then_some((name, description))
+        })
+        .collect()
+}
+
+/// Scene hints for the active pet: the folder's `pet.yaml`, or the bundled
+/// hints when no custom folder is configured.
+fn action_hints_for(dir: &str) -> BTreeMap<String, String> {
+    if dir.trim().is_empty() {
+        return action_hints(BUILTIN_PET_ACTIONS_CONFIG);
+    }
+    std::fs::read_to_string(std::path::Path::new(dir).join(PET_ACTIONS_CONFIG))
+        .map(|yaml| action_hints(&yaml))
+        .unwrap_or_default()
+}
+
+/// Render the action list as backticked stems for the prompt, appending each
+/// action's scene hint (when `pet.yaml` defines one) in parentheses.
+fn format_action_list(actions: &[String], hints: &BTreeMap<String, String>) -> String {
     actions
         .iter()
-        .map(|a| format!("`{a}`"))
+        .map(|a| match hints.get(a) {
+            Some(hint) => format!("`{a}`（{hint}）"),
+            None => format!("`{a}`"),
+        })
         .collect::<Vec<_>>()
         .join("、")
 }
@@ -149,9 +190,10 @@ fn pet_action_prompt() -> Option<String> {
     }
     // The text lives in `PromptKey::PetAction` (owner-editable in the settings
     // panel); only the per-turn `{{actions}}` list is filled in here.
+    let hints = action_hints_for(&settings.pet_image_dir);
     Some(prompts::render(
         &prompts::text(PromptKey::PetAction),
-        &[("actions", &format_action_list(&actions))],
+        &[("actions", &format_action_list(&actions, &hints))],
     ))
 }
 
@@ -434,8 +476,32 @@ mod tests {
 
     #[test]
     fn pet_action_list_backticks_each_stem() {
-        let list = format_action_list(&["idle".to_string(), "wag".to_string()]);
+        let list = format_action_list(&["idle".to_string(), "wag".to_string()], &BTreeMap::new());
         assert_eq!(list, "`idle`、`wag`");
+    }
+
+    #[test]
+    fn pet_action_list_appends_scene_hints() {
+        let hints = BTreeMap::from([("wave".to_string(), "打招呼、告别时".to_string())]);
+        let list = format_action_list(&["happy".to_string(), "wave".to_string()], &hints);
+        assert_eq!(list, "`happy`、`wave`（打招呼、告别时）");
+    }
+
+    #[test]
+    fn action_hints_parse_keys_and_collapse_whitespace() {
+        let hints = action_hints("Wave: \"  打招呼、\n告别时  \"\nidle: 待机\nempty: \"  \"\n");
+        assert_eq!(hints.get("wave").map(String::as_str), Some("打招呼、 告别时"));
+        assert_eq!(hints.get("idle").map(String::as_str), Some("待机"));
+        assert!(!hints.contains_key("empty"));
+        assert!(action_hints("not: [valid").is_empty());
+    }
+
+    #[test]
+    fn builtin_action_hints_cover_all_builtin_actions() {
+        let hints = action_hints(BUILTIN_PET_ACTIONS_CONFIG);
+        for action in BUILTIN_PET_ACTIONS {
+            assert!(hints.contains_key(action), "missing hint for {action}");
+        }
     }
 
     #[test]
@@ -477,6 +543,15 @@ mod tests {
             actions,
             vec!["happy".to_string(), "idle".to_string(), "wave".to_string()]
         );
+
+        // The folder's pet.yaml supplies scene hints keyed by the same stems.
+        std::fs::write(
+            dir.join(PET_ACTIONS_CONFIG),
+            "Wave: 打招呼时\n",
+        )
+        .unwrap();
+        let hints = action_hints_for(dir.to_str().unwrap());
+        assert_eq!(hints.get("wave").map(String::as_str), Some("打招呼时"));
         std::fs::remove_dir_all(&dir).ok();
     }
 }

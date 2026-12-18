@@ -109,6 +109,15 @@ agents:
 | `pet_kind` | `image` | 宠物形象三选一：`live2d` / `gallery`（图片轮播）/ `image`（表情形象，按动作名读取图片或 SVG） |
 | `pet_image_dir` | 空（使用内置形象） | 表情形象的目录：位图（png / jpg / webp / gif / bmp / avif）或 `.svg` 均可，文件名即动作名，必须包含 `idle`；设置页选择时校验，不完整报错。不设时使用内置 `public/pet/*.svg` 动画 |
 | `gallery_dir` / `gallery_interval` | — | 图片轮播的目录 / 每张秒数（`pet_kind: gallery` 时生效） |
+
+动作目录里可以放一个可选的 `pet.yaml`，把动作名映射到适用场景；每轮提示词会把描述附在动作名后面，帮助模型挑选动作：
+
+```yaml
+wave: 打招呼、告别时
+happy: 开心、被夸奖、道谢时
+```
+
+没写进 `pet.yaml` 的动作照常只显示动作名；内置形象对应的说明在 `public/pet/pet.yaml`。
 | `tools.disabled` | `[]` | 关掉的工具名列表，对所有 Agent 生效；见下 |
 | `window` | — | 宠物窗口位置，随拖动自动写入，不在设置 UI 里 |
 

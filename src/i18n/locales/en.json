@@ -316,7 +316,7 @@
   "settings.pet.dirTitle": "Expression Pet",
   "settings.pet.dir": "Pet folder",
   "settings.pet.noDir": "Not set (built-in art)",
-  "settings.pet.dirNote": "Each image or .svg file name is one action or expression (e.g. happy.png, wave.svg). It must include idle as the resting look; the other actions can be triggered in chat with an optional bubble word or emoji. Animations inside SVG files play automatically.",
+  "settings.pet.dirNote": "Each image or .svg file name is one action or expression (e.g. happy.png, wave.svg). It must include idle as the resting look; the other actions can be triggered in chat with an optional bubble word or emoji. Add a pet.yaml mapping action names to when they fit — it is injected into the prompt to help the model choose. Animations inside SVG files play automatically.",
   "settings.pet.dirIncomplete": "This folder is missing an idle asset (required as the resting look; image or .svg)",
   "settings.gallery.title": "Gallery Slideshow",
   "settings.gallery.dir": "Gallery folder",

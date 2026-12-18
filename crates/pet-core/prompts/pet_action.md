@@ -4,7 +4,7 @@
 
 <system-pet-action>{"action":"动作名"}</system-pet-action>
 
-"action" 必须是下列可用动作之一（即动作文件名，不含扩展名）：{{actions}}
+"action" 必须是下列可用动作之一（即动作文件名，不含扩展名；括号里是该动作适合的场景）：{{actions}}
 
 可以额外加一个可选的 "bubble" 字段，在宠物形象上方显示一小段对话气泡。适合配合动作使用，放一两个词或一个 emoji，例如打招呼时：
 
