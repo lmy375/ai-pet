@@ -505,7 +505,7 @@ pub async fn list_models(
     let mut ids = crate::llm::client()
         .all_model_names(kind, config)
         .await
-        .map_err(|e| format!("请求失败: {e}"))?;
+        .map_err(|e| format!("请求失败: {}", crate::llm::llm_error(&e)))?;
     ids.sort();
     Ok(ids)
 }
@@ -538,7 +538,7 @@ pub async fn test_model(
     crate::llm::client()
         .exec_chat(target, ChatRequest::from_user("ping"), None)
         .await
-        .map_err(|e| format!("请求失败: {e}"))?;
+        .map_err(|e| format!("请求失败: {}", crate::llm::llm_error(&e)))?;
     Ok(())
 }
 

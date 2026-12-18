@@ -26,6 +26,7 @@ use genai::chat::{
 };
 use genai::resolver::{AuthData, Endpoint};
 use genai::{Client, ModelIden, ServiceTarget};
+use std::error::Error as StdError;
 use std::sync::OnceLock;
 
 /// The shared genai client. Holds no per-agent state — endpoint, auth and
@@ -133,6 +134,38 @@ pub struct LlmResult {
     pub cancelled: bool,
 }
 
+/// Append an error's underlying `source()` chain (if any) on new lines. genai's
+/// `WebStream` keeps the boxed reqwest error out of reach of `source()`, so
+/// `llm_error` hands us the inner error's source; without this a DNS, TLS or
+/// connection failure would only say "error sending request for url (...)".
+pub(crate) fn llm_error(e: &genai::Error) -> String {
+    let mut msg = e.to_string();
+    let source = match e {
+        genai::Error::WebStream { error, .. } => error.as_ref().source(),
+        genai::Error::WebModelCall { webc_error, .. }
+        | genai::Error::WebAdapterCall { webc_error, .. } => webc_error.source(),
+        _ => StdError::source(e),
+    };
+    append_error_causes(&mut msg, source);
+    msg
+}
+
+fn append_error_causes(msg: &mut String, mut source: Option<&(dyn StdError + 'static)>) {
+    let mut causes = Vec::new();
+    while let Some(err) = source {
+        let text = err.to_string();
+        // genai already embeds the top-level wire error in its Display output.
+        if !msg.contains(&text) {
+            causes.push(text);
+        }
+        source = err.source();
+    }
+    if !causes.is_empty() {
+        msg.push_str("\nCaused by: ");
+        msg.push_str(&causes.join(": "));
+    }
+}
+
 /// Stream one chat round, forwarding events to `sink` as they arrive.
 /// Returns early with `cancelled: true` (partial text kept, nothing sent to the
 /// sink) as soon as `ctx.cancel` fires — dropping the stream closes the
@@ -164,7 +197,7 @@ pub async fn stream_chat(
     let response = match response {
         None => return Ok(LlmResult::cancelled(request_time, request_instant)),
         Some(r) => r.map_err(|e| {
-            let msg = format!("LLM request failed: {e}");
+            let msg = format!("LLM request failed: {}", llm_error(&e));
             ctx.log(&format!("ERROR: {msg}"));
             sink.send_error(&msg);
             msg
@@ -202,7 +235,7 @@ pub async fn stream_chat(
             },
         };
         let event = event.map_err(|e| {
-            let msg = format!("LLM stream error: {e}");
+            let msg = format!("LLM stream error: {}", llm_error(&e));
             ctx.log(&format!("ERROR: {msg}"));
             sink.send_error(&msg);
             msg
@@ -535,6 +568,43 @@ mod tests {
             ChatMessage::user("second"),
         ];
         assert_eq!(preview(&msgs), "second");
+    }
+
+    #[derive(Debug)]
+    struct TestError(&'static str, Option<Box<TestError>>);
+
+    impl std::fmt::Display for TestError {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(self.0)
+        }
+    }
+
+    impl StdError for TestError {
+        fn source(&self) -> Option<&(dyn StdError + 'static)> {
+            self.1.as_deref().map(|e| e as &(dyn StdError + 'static))
+        }
+    }
+
+    #[test]
+    fn llm_errors_append_their_source_chain() {
+        let chain = TestError(
+            "client error (Connect)",
+            Some(Box::new(TestError("dns lookup failed", None))),
+        );
+        let mut msg = "error sending request for url (https://api.deepseek.com/chat/completions)".to_string();
+        append_error_causes(&mut msg, Some(&chain));
+        assert_eq!(
+            msg,
+            "error sending request for url (https://api.deepseek.com/chat/completions)\nCaused by: client error (Connect): dns lookup failed"
+        );
+
+        // genai already prints the top-level cause; don't repeat it.
+        let mut msg = "Web stream error\nCause: client error (Connect)".to_string();
+        append_error_causes(&mut msg, Some(&chain));
+        assert_eq!(
+            msg,
+            "Web stream error\nCause: client error (Connect)\nCaused by: dns lookup failed"
+        );
     }
 
     #[test]
