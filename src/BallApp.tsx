@@ -59,7 +59,7 @@ export function BallApp() {
           margin is exactly where the shadow lives; a shadow clipped by the
           window edge looks like a gray ring, so the ball must stay smaller than
           the window. Hover keeps the scale subtle (105) for the same reason. */}
-      <div className="relative h-[44px] w-[44px] overflow-hidden rounded-full border-2 border-white bg-surface shadow-[0_2px_8px_rgba(20,30,55,0.28),0_0_0_1px_rgba(20,30,55,0.06)] transition-transform duration-150 hover:scale-105">
+      <div className="relative h-[44px] w-[44px] overflow-hidden rounded-full border-[3px] border-white bg-surface shadow-[0_2px_8px_rgba(20,30,55,0.28),0_0_0_1px_rgba(20,30,55,0.06)] transition-transform duration-150 hover:scale-105">
           <img
             src="/pet/ball.png"
             alt="pet"
