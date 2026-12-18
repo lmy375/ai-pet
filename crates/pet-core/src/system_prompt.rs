@@ -88,18 +88,13 @@ fn tool_usage_prompt() -> String {
 }
 
 
-/// Image extensions treated as action frames — mirrors the gallery scanner.
-const PET_ACTION_IMAGE_EXTS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"];
+/// Image and SVG extensions treated as action frames — mirrors the gallery
+/// scanner. A folder may mix raster expressions with self-animating `.svg`s.
+const PET_ACTION_EXTS: [&str; 8] = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "svg"];
 
-/// The image pet's actions when no custom directory is configured.
-const BUILTIN_IMAGE_ACTIONS: [&str; 6] = ["idle", "thinking", "happy", "wave", "love", "sleep"];
-
-/// The SVG pet reads only `.svg` files as actions (each file may animate itself).
-const PET_ACTION_SVG_EXTS: [&str; 1] = ["svg"];
-
-/// The SVG pet's actions when no custom directory is configured — matches the
-/// bundled art under `public/pet-svg/`.
-const BUILTIN_SVG_ACTIONS: [&str; 6] = ["idle", "wave", "happy", "thinking", "love", "sleep"];
+/// The pet's actions when no custom directory is configured — matches the
+/// bundled art under `public/pet/*.svg`.
+const BUILTIN_PET_ACTIONS: [&str; 6] = ["idle", "thinking", "happy", "wave", "love", "sleep"];
 
 /// Render the action list as backticked, comma-joined stems for the prompt.
 fn format_action_list(actions: &[String]) -> String {
@@ -136,25 +131,19 @@ fn available_actions(dir: &str, exts: &[&str], builtins: &[&str]) -> Vec<String>
     out
 }
 
-/// The pet-action directive for this turn, or `None` when the pet isn't a
-/// name-per-file kind (image / svg) or has no action. Reads the live settings
-/// so a directory switched in the UI applies from the very next message on.
+/// The pet-action directive for this turn, or `None` when the pet isn't the
+/// action-folder kind (`image`) or has no action. Reads the live settings so a
+/// directory switched in the UI applies from the very next message on.
 fn pet_action_prompt() -> Option<String> {
     let settings = crate::settings::snapshot().ok()?;
-    let (dir, exts, builtins): (&str, &[&str], &[&str]) = match settings.pet_kind.as_str() {
-        "image" => (
-            &settings.pet_image_dir,
-            &PET_ACTION_IMAGE_EXTS,
-            &BUILTIN_IMAGE_ACTIONS,
-        ),
-        "svg" => (
-            &settings.pet_svg_dir,
-            &PET_ACTION_SVG_EXTS,
-            &BUILTIN_SVG_ACTIONS,
-        ),
-        _ => return None,
-    };
-    let actions = available_actions(dir, exts, builtins);
+    if settings.pet_kind != "image" {
+        return None;
+    }
+    let actions = available_actions(
+        &settings.pet_image_dir,
+        &PET_ACTION_EXTS,
+        &BUILTIN_PET_ACTIONS,
+    );
     if actions.is_empty() {
         return None;
     }
@@ -465,26 +454,29 @@ mod tests {
 
     #[test]
     fn available_actions_uses_builtins_and_filters_by_extension() {
-        // Empty dir -> the kind's built-in list.
-        let builtins: Vec<String> = BUILTIN_SVG_ACTIONS.iter().map(|s| s.to_string()).collect();
+        // Empty dir -> the built-in list.
+        let builtins: Vec<String> = BUILTIN_PET_ACTIONS.iter().map(|s| s.to_string()).collect();
         assert_eq!(
-            available_actions("", &PET_ACTION_SVG_EXTS, &BUILTIN_SVG_ACTIONS),
+            available_actions("", &PET_ACTION_EXTS, &BUILTIN_PET_ACTIONS),
             builtins
         );
 
-        // A real folder: only the requested extension counts (svg here), stems
-        // are lowercased, sorted and deduped; png is ignored.
+        // A real folder: both raster images and SVGs count as actions; stems
+        // are lowercased, sorted and deduped; videos and other files are ignored.
         let dir = std::env::temp_dir().join(format!("pet-actions-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        for name in ["Wave.SVG", "idle.svg", "happy.png"] {
+        for name in ["Wave.SVG", "idle.svg", "happy.png", "clip.mp4"] {
             std::fs::write(dir.join(name), b"x").unwrap();
         }
         let actions = available_actions(
             dir.to_str().unwrap(),
-            &PET_ACTION_SVG_EXTS,
-            &BUILTIN_SVG_ACTIONS,
+            &PET_ACTION_EXTS,
+            &BUILTIN_PET_ACTIONS,
         );
-        assert_eq!(actions, vec!["idle".to_string(), "wave".to_string()]);
+        assert_eq!(
+            actions,
+            vec!["happy".to_string(), "idle".to_string(), "wave".to_string()]
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 }

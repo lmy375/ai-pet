@@ -230,8 +230,7 @@ export function PanelSettings() {
             exampleBusy={pickers.exampleBusy}
             onPickDirectory={pickers.pickDirectory}
             onOpenPath={pickers.handleOpenPath}
-            onPickPetImageDir={pickers.handlePickPetImageDir}
-            onPickPetSvgDir={pickers.handlePickPetSvgDir}
+            onPickPetDir={pickers.handlePickPetDir}
             onPickLive2DCore={pickers.handlePickLive2DCore}
             onPickLive2DModel={pickers.handlePickLive2DModel}
             onDownloadExample={pickers.handleDownloadExample}

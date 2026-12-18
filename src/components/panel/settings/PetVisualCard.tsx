@@ -16,8 +16,7 @@ interface Props {
   exampleBusy: boolean;
   onPickDirectory: (current: string, onPicked: (path: string) => void) => void;
   onOpenPath: (path: string) => void;
-  onPickPetImageDir: () => void;
-  onPickPetSvgDir: () => void;
+  onPickPetDir: () => void;
   onPickLive2DCore: () => void;
   onPickLive2DModel: () => void;
   onDownloadExample: () => void;
@@ -32,8 +31,7 @@ export function PetVisualCard({
   exampleBusy,
   onPickDirectory,
   onOpenPath,
-  onPickPetImageDir,
-  onPickPetSvgDir,
+  onPickPetDir,
   onPickLive2DCore,
   onPickLive2DModel,
   onDownloadExample,
@@ -43,7 +41,7 @@ export function PetVisualCard({
   // Prerequisites for the two path-backed pet kinds. The kind picker stays
   // selectable so a kind can be chosen first and configured below; until its
   // paths are set, a hint is shown and the pet window falls back to the
-  // built-in image pet. Image / svg have bundled art, so they need no path.
+  // built-in action pet. The image kind has bundled art, so it needs no path.
   const live2dReady = !!form.live_2d_model_path.trim() && !!form.live_2d_core_path.trim();
   const galleryReady = !!form.gallery_dir.trim();
 
@@ -69,12 +67,6 @@ export function PetVisualCard({
               onClick={() => commitSettings({ ...form, pet_kind: "image" })}
             >
               {t("settings.pet.kind.image")}
-            </PetKindBtn>
-            <PetKindBtn
-              active={form.pet_kind === "svg"}
-              onClick={() => commitSettings({ ...form, pet_kind: "svg" })}
-            >
-              {t("settings.pet.kind.svg")}
             </PetKindBtn>
           </div>
         </SettingsRow>
@@ -177,33 +169,15 @@ export function PetVisualCard({
       )}
 
       {form.pet_kind === "image" && (
-        <SettingsSection title={t("settings.pet.imageTitle")}>
-          <SettingsRow label={t("settings.pet.imageDir")} description={t("settings.pet.imageDirNote")}>
+        <SettingsSection title={t("settings.pet.dirTitle")}>
+          <SettingsRow label={t("settings.pet.dir")} description={t("settings.pet.dirNote")}>
             <div className="flex gap-2">
-              <TextInput value={form.pet_image_dir} readOnly className="flex-1" placeholder={t("settings.pet.imageNoDir")} />
-              <Button variant="secondary" onClick={onPickPetImageDir}>
+              <TextInput value={form.pet_image_dir} readOnly className="flex-1" placeholder={t("settings.pet.noDir")} />
+              <Button variant="secondary" onClick={onPickPetDir}>
                 <ImageIcon className="h-4 w-4" />
                 {t("settings.gallery.pick")}
               </Button>
               <Button variant="secondary" onClick={() => onOpenPath(form.pet_image_dir)} disabled={!form.pet_image_dir} title={t("settings.gallery.openDirTitle")}>
-                <ExternalLinkIcon className="h-4 w-4" />
-                {t("common.open")}
-              </Button>
-            </div>
-          </SettingsRow>
-        </SettingsSection>
-      )}
-
-      {form.pet_kind === "svg" && (
-        <SettingsSection title={t("settings.pet.svgTitle")}>
-          <SettingsRow label={t("settings.pet.svgDir")} description={t("settings.pet.svgDirNote")}>
-            <div className="flex gap-2">
-              <TextInput value={form.pet_svg_dir} readOnly className="flex-1" placeholder={t("settings.pet.svgNoDir")} />
-              <Button variant="secondary" onClick={onPickPetSvgDir}>
-                <ImageIcon className="h-4 w-4" />
-                {t("settings.gallery.pick")}
-              </Button>
-              <Button variant="secondary" onClick={() => onOpenPath(form.pet_svg_dir)} disabled={!form.pet_svg_dir} title={t("settings.gallery.openDirTitle")}>
                 <ExternalLinkIcon className="h-4 w-4" />
                 {t("common.open")}
               </Button>

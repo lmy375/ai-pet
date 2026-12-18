@@ -4,8 +4,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { invoke } from "@tauri-apps/api/core";
 import { Live2DCharacter } from "./components/Live2DCharacter";
 import { GallerySlideshow } from "./components/GallerySlideshow";
-import { AnimatedPet } from "./components/AnimatedPet";
-import { SvgPet } from "./components/SvgPet";
+import { PetAvatar } from "./components/PetAvatar";
 import { ChatThread } from "./components/ChatThread";
 import { ChatInput } from "./components/ChatInput";
 import {
@@ -54,15 +53,13 @@ function App() {
   // Which visual fills the window, from the settings' explicit three-way
   // choice. Gallery additionally needs a directory; Live2D needs both paths —
   // a kind can be picked before it's configured (or hand-edited in), so each
-  // branch re-checks and falls through to the built-in image pet rather than
-  // showing a blank window.
+  // branch re-checks and falls through to the built-in pet rather than showing
+  // a blank window.
   const galleryOn = settings.pet_kind === "gallery" && !!settings.gallery_dir;
   const live2dOn =
     settings.pet_kind === "live2d" &&
     !!settings.live_2d_model_path &&
     !!settings.live_2d_core_path;
-  // SVG pet always has bundled art, so the kind alone selects it.
-  const svgOn = settings.pet_kind === "svg";
 
   // The pet rests on `idle`; any expression/action is driven solely by a
   // `<system-pet-action>` tag in the model's reply (shown 5s, then back to idle).
@@ -195,19 +192,12 @@ function App() {
             />
           )}
         </div>
-      ) : svgOn ? (
-        // SVG pet: bundled `public/pet-svg` art by default, or the user-chosen
-        // `pet_svg_dir`. Each action is a self-animating .svg; a triggered action
-        // may carry a bubble shown above the character.
-        <div ref={petBlockRef} className="animate-breath pointer-events-none mx-auto w-[260px] shrink-0 pt-11">
-          <SvgPet action={petAction} dir={settings.pet_svg_dir} />
-        </div>
       ) : (
-        // Image pet: the raster character — bundled `public/pet` art by default,
-        // or the user-chosen `pet_image_dir` when set (see AnimatedPet). It rests
+        // Action pet: bundled animated 3D art in `public/pet/*.svg` by default,
+        // or the user-chosen `pet_image_dir` (raster images or `.svg`). It rests
         // on `idle`; the model's action tags drive any expression for 5s.
         <div ref={petBlockRef} className="animate-breath pointer-events-none mx-auto w-[260px] shrink-0 pt-11">
-          <AnimatedPet action={petAction} dir={settings.pet_image_dir} />
+          <PetAvatar action={petAction} dir={settings.pet_image_dir} />
         </div>
       )}
 

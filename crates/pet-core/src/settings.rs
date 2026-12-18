@@ -237,23 +237,18 @@ pub struct AppSettings {
     #[serde(default = "default_language")]
     pub language: String,
     /// Which visual the pet window shows:
-    /// `"live2d"` | `"gallery"` | `"image"` | `"svg"`. Live2D additionally
-    /// requires both `live_2d_*` paths, gallery requires `gallery_dir` — the
-    /// settings UI enforces this before switching kinds.
+    /// `"live2d"` | `"gallery"` | `"image"`. Live2D additionally requires both
+    /// `live_2d_*` paths, gallery requires `gallery_dir` — the settings UI
+    /// enforces this before switching kinds. `"image"` is the action-folder pet
+    /// (bundled `public/pet/*.svg` art when `pet_image_dir` is empty).
     #[serde(default = "default_pet_kind")]
     pub pet_kind: String,
-    /// Directory the image pet reads its art from. Files are matched to
-    /// emotions by file stem (`idle` / `thinking` / `happy` / `wave` / `love` /
-    /// `sleep`, any image extension); a missing emotion falls back to the
-    /// bundled `public/pet` art. Empty = fully built-in.
+    /// Directory the action pet reads its art from. Each file's stem names an
+    /// action (`idle` / `thinking` / `happy` / `wave` / `love` / `sleep`, …);
+    /// files may be raster images or self-animating `.svg`s. A missing action
+    /// falls back to idle. Empty = bundled `public/pet` art.
     #[serde(default)]
     pub pet_image_dir: String,
-    /// Directory the SVG pet reads its animations from. Files are matched to
-    /// actions by file stem (`idle` / `wave` / …) and must be `.svg`; a missing
-    /// action falls back to the bundled `public/pet-svg` art. Empty = fully
-    /// built-in.
-    #[serde(default)]
-    pub pet_svg_dir: String,
     /// Directory the gallery slideshow draws media from (empty = not chosen).
     #[serde(default)]
     pub gallery_dir: String,
@@ -473,7 +468,6 @@ impl Default for AppSettings {
             language: default_language(),
             pet_kind: default_pet_kind(),
             pet_image_dir: String::new(),
-            pet_svg_dir: String::new(),
             gallery_dir: String::new(),
             gallery_interval: default_gallery_interval(),
             search_api_key: String::new(),

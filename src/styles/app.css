@@ -158,11 +158,12 @@ body {
   }
 }
 
-/* ---------- Built-in pet (raster /pet/*.png) ----------
+/* ---------- Action pet (raster frames) ----------
    Whole-character breathing is the shared .animate-breath on the wrapper. The
-   <img> swaps per emotion for the expression; CSS adds a thinking head tilt, a
+   <img> swaps per action for the expression; CSS adds a thinking head tilt, a
    happy little hop, a wave sway, a love heartbeat and a sleepy sway. The img is
-   a normal HTML box, so % origins just work. */
+   a normal HTML box, so % origins just work. Bundled `.svg` frames carry their
+   own animations and skip `.builtin-pet`. */
 .builtin-pet {
   -webkit-user-drag: none;
 }
